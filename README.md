@@ -1,42 +1,71 @@
-# Forensic Deepfake Detection Repository
+# Forensic Deepfake Inspector
 
-A monorepo for **S2 Cyber Security** deepfake forensics research, covering dataset documentation, machine learning/deep learning models, and a cross-platform Flutter application.
+A cross-platform **Flutter** application for **S2 Cyber Security** deepfake forensics, designed with a 16:9 landscape workstation layout for **Windows**, **Linux**, **macOS**, and **Web**, backed by an **XGBoost ONNX** model (`assets/models/xgboost_deepfake_model.onnx`).
 
 ## Repository Structure
 
 ```text
 .
-├── dataset/
-│   ├── Dataset.md           # Documentation for the DFD Entire Original Dataset
-│   ├── testing.ipynb        # Dataset testing / exploration notebook
-│   ├── source/              # Source video sequences (original & manipulated)
-│   └── testing/             # Testing video sequences (original & manipulated)
-├── docs/                    # Reference papers and forensic literature
-├── src/
-│   ├── apps/                # Flutter cross-platform application
+├── assets/
+│   ├── images/
+│   │   ├── app_icon.png                   # Application icon & header emblem
+│   │   └── icon.jpg                       # Original artwork source
 │   └── models/
-│       ├── ft-transformer/  # FT-Transformer model notebook
-│       └── xgboost/         # XGBoost model notebook
-├── .gitignore
-└── README.md
+│       └── xgboost_deepfake_model.onnx    # Trained XGBoost deepfake detection model
+├── lib/
+│   ├── main.dart                          # Application entry point
+│   └── src/
+│       ├── controllers/
+│       │   └── deepfake_controller.dart   # State & inference transaction logic
+│       ├── models/
+│       │   └── forensic_sample.dart       # Sample metadata & biometric feature model
+│       ├── routes/
+│       │   └── app_routes.dart            # Named route definitions
+│       ├── theme/
+│       │   └── forensic_theme.dart        # Parchment & espresso-ink color palette and theme
+│       ├── views/
+│       │   └── deepfake_dashboard_view.dart # 16:9 forensic workstation view
+│       └── widgets/
+│           ├── forensic_results_pane.dart # Verdict & biometric feature score panel
+│           ├── media_input_pane.dart      # Input preview, ROI overlay & controls
+│           └── top_workstation_bar.dart   # Application header bar
+├── test/
+│   └── widget_test.dart                   # 16:9 dashboard widget test
+├── linux/                                 # Linux desktop runner
+├── macos/                                 # macOS desktop runner
+├── web/                                   # Web runner & favicon/icons
+├── windows/                               # Windows desktop runner
+├── analysis_options.yaml
+└── pubspec.yaml
 ```
 
-## Components
+## Getting Started
 
-### 1. Dataset (`dataset/`)
-Uses the **Deep Fake Detection (DFD) Entire Original Dataset** (~3,400 `.mp4` videos split into original and manipulated sequences). See [dataset/Dataset.md](dataset/Dataset.md) for details.
+### Prerequisites
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) (`sdk: ^3.14.0`)
+- Target platform toolchain:
+  - **Web**: Chrome / Edge
+  - **Windows**: Visual Studio with *Desktop development with C++*
+  - **Linux**: GTK / Clang toolchain
+  - **macOS**: Xcode
 
-### 2. Models (`src/models/`)
-- **FT-Transformer:** `src/models/ft-transformer/ft-transformer.ipynb`
-- **XGBoost:** `src/models/xgboost/xgboost.ipynb`
+### Install Dependencies & Run
 
-### 3. Apps (`src/apps/`)
-A Flutter application located in `src/apps/`. To run it locally:
 ```bash
-cd src/apps
 flutter pub get
-flutter run
+flutter run -d chrome
 ```
 
-### 4. Documentation (`docs/`)
-Contains reference research papers on facial biometric anomalies and digital video forgery detection.
+For desktop targets:
+```bash
+flutter run -d windows   # Windows
+flutter run -d linux     # Linux
+flutter run -d macos     # macOS
+```
+
+## Verification
+
+```bash
+flutter analyze
+flutter test
+```
