@@ -42,18 +42,10 @@ class TopWorkstationBar extends StatelessWidget {
                   'Deepfake Forensic Inspector',
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: ForensicColors.textPrimary,
                     letterSpacing: -0.2,
-                  ),
-                ),
-                Text(
-                  'XGBoost ONNX • 16:9 Workstation',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: ForensicColors.textMuted,
                   ),
                 ),
               ],

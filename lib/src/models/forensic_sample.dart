@@ -1,72 +1,138 @@
+class BiometricFeatures9D {
+  const BiometricFeatures9D({
+    required this.mean,
+    required this.variance,
+    required this.skewness,
+    required this.kurtosis,
+    required this.q25,
+    required this.q50,
+    required this.q75,
+    required this.varMeanRatio,
+    required this.kurtVarRatio,
+  });
+
+  final double mean;
+  final double variance;
+  final double skewness;
+  final double kurtosis;
+  final double q25;
+  final double q50;
+  final double q75;
+  final double varMeanRatio;
+  final double kurtVarRatio;
+
+  Map<String, double> toMap() => {
+        'mean': mean,
+        'variance': variance,
+        'skewness': skewness,
+        'kurtosis': kurtosis,
+        'q25': q25,
+        'q50': q50,
+        'q75': q75,
+        'var_mean_ratio': varMeanRatio,
+        'kurt_var_ratio': kurtVarRatio,
+      };
+}
+
+class BiometricEvidence {
+  const BiometricEvidence({
+    required this.durationSeconds,
+    required this.fps,
+    required this.framesRead,
+    required this.validFrames,
+    required this.headPoseFiltered,
+    required this.framePairs,
+    required this.cosineHistogramBins,
+  });
+
+  final double durationSeconds;
+  final double fps;
+  final int framesRead;
+  final int validFrames;
+  final int headPoseFiltered;
+  final int framePairs;
+  final List<int> cosineHistogramBins;
+
+  String get fpsLabel {
+    final rounded = fps.roundToDouble();
+    if ((fps - rounded).abs() < 0.15) {
+      return '${rounded.toInt()} fps';
+    }
+    return '${fps.toStringAsFixed(1)} fps';
+  }
+
+  Map<String, dynamic> toJson() => {
+        'duration_s': durationSeconds,
+        'fps': double.parse(fps.toStringAsFixed(2)),
+        'frames_read': framesRead,
+        'valid_frames': validFrames,
+        'head_pose_filtered': headPoseFiltered,
+        'frame_pairs': framePairs,
+        'cosine_histogram_bins': cosineHistogramBins,
+      };
+}
+
 class ForensicSample {
   const ForensicSample({
     required this.id,
     required this.filename,
-    required this.sourceType,
-    required this.resolution,
-    required this.duration,
-    required this.isDeepfake,
-    required this.confidence,
-    required this.featureScores,
+    required this.actualLabel,
+    required this.predictedLabel,
+    required this.deepfakeProbability,
+    required this.features,
+    this.evidence,
+    this.ruleBasedEstimate,
+    this.ruleBasedReason,
+    this.isUploaded = false,
+    this.fileSizeLabel,
+    this.videoPath,
   });
 
   final String id;
   final String filename;
-  final String sourceType;
-  final String resolution;
-  final String duration;
-  final bool isDeepfake;
-  final double confidence;
-  final Map<String, double> featureScores;
-}
+  final int? actualLabel;
+  final int predictedLabel;
+  final double deepfakeProbability;
+  final BiometricFeatures9D features;
+  final BiometricEvidence? evidence;
+  final String? ruleBasedEstimate;
+  final String? ruleBasedReason;
+  final bool isUploaded;
+  final String? fileSizeLabel;
+  final String? videoPath;
 
-const List<ForensicSample> forensicSamples = [
-  ForensicSample(
-    id: 'sample_01',
-    filename: 'interview_clip_01.mp4',
-    sourceType: 'Talking Head Video',
-    resolution: '1920x1080 • 30 fps',
-    duration: '00:14.2',
-    isDeepfake: true,
-    confidence: 0.942,
-    featureScores: {
-      'Lip-Sync Desynchronization': 0.91,
-      'Facial Landmark Jitter': 0.88,
-      'Frequency Domain Artifacts': 0.85,
-      'Blink Rate Anomaly': 0.79,
-      'Head Pose Instability': 0.64,
-    },
-  ),
-  ForensicSample(
-    id: 'sample_02',
-    filename: 'news_anchor_live.mp4',
-    sourceType: 'Broadcast Feed',
-    resolution: '1920x1080 • 60 fps',
-    duration: '00:22.8',
-    isDeepfake: false,
-    confidence: 0.968,
-    featureScores: {
-      'Blink Rate Anomaly': 0.14,
-      'Head Pose Instability': 0.12,
-      'Lip-Sync Desynchronization': 0.11,
-      'Facial Landmark Jitter': 0.09,
-      'Frequency Domain Artifacts': 0.07,
-    },
-  ),
-  ForensicSample(
-    id: 'sample_03',
-    filename: 'biometric_extract_03.mp4',
-    sourceType: 'Biometric Feature Vector',
-    resolution: '48 Facial Landmarks',
-    duration: '128 frames',
-    isDeepfake: true,
-    confidence: 0.875,
-    featureScores: {
-      'Facial Landmark Jitter': 0.84,
-      'Lip-Sync Desynchronization': 0.82,
-      'Frequency Domain Artifacts': 0.76,
-      'Blink Rate Anomaly': 0.71,
-      'Head Pose Instability': 0.59,
-    },
-  ),
-];
+  bool get hasGroundTruth => actualLabel != null;
+  bool get isActualDeepfake => actualLabel == 1;
+  bool get isPredictedDeepfake => predictedLabel == 1;
+  bool get isCorrectPrediction =>
+      actualLabel != null && actualLabel == predictedLabel;
+
+  String get actualLabelText {
+    if (actualLabel == null) return 'Uploaded Video (.mp4)';
+    return isActualDeepfake ? 'Manipulated (Deepfake)' : 'Original (Real)';
+  }
+
+  String get predictedLabelText =>
+      isPredictedDeepfake ? 'Manipulated (Deepfake)' : 'Original (Real)';
+
+  String get resultStatusText {
+    if (actualLabel == null) return 'DETECTED';
+    return isCorrectPrediction ? 'BENAR' : 'SALAH';
+  }
+
+  double get confidence =>
+      isPredictedDeepfake ? deepfakeProbability : (1.0 - deepfakeProbability);
+
+  Map<String, double> get featureScores => features.toMap();
+
+  Map<String, dynamic> toJson() => {
+        'filename': filename,
+        'predicted_label_id': predictedLabel,
+        'predicted_label': predictedLabelText,
+        'deepfake_probability': deepfakeProbability,
+        if (ruleBasedEstimate != null) 'rule_based_estimate': ruleBasedEstimate,
+        if (ruleBasedReason != null) 'rule_based_reason': ruleBasedReason,
+        'statistical_features': features.toMap(),
+        if (evidence != null) 'biometric_evidence': evidence!.toJson(),
+      };
+}

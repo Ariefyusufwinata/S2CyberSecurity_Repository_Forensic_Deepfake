@@ -38,7 +38,6 @@ class _DeepfakeDashboardViewState extends State<DeepfakeDashboardView> {
             child: AspectRatio(
               aspectRatio: 16 / 9,
               child: Container(
-                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: ForensicColors.canvas,
                   borderRadius: BorderRadius.circular(12),
@@ -68,8 +67,10 @@ class _DeepfakeDashboardViewState extends State<DeepfakeDashboardView> {
                                     hasResult: _controller.hasResult,
                                     onSelectSample: _controller.selectSample,
                                     onToggleOverlay: _controller.toggleOverlay,
+                                    onPickMp4: _controller.pickAndDetectMp4,
                                     onRunDetection: _controller.runDetection,
                                     onReset: _controller.resetAnalysis,
+                                    errorMessage: _controller.errorMessage,
                                   ),
                                 ),
                                 const SizedBox(width: 14),
@@ -81,6 +82,9 @@ class _DeepfakeDashboardViewState extends State<DeepfakeDashboardView> {
                                     inferenceMs: _controller.inferenceMs,
                                     modelAssetPath:
                                         DeepfakeController.modelAssetPath,
+                                    inferenceSource:
+                                        _controller.inferenceSourceLabel,
+                                    onDownloadJson: _controller.exportJsonReport,
                                   ),
                                 ),
                               ],
