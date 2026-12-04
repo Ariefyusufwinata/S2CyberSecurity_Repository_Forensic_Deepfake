@@ -69,3 +69,11 @@ flutter run -d macos     # macOS
 flutter analyze
 flutter test
 ```
+
+## Releases
+
+Multi-platform release builds (**Windows**, **Linux**, **macOS**, and **Web**) are automated via GitHub Actions in [`.github/workflows/release.yml`](.github/workflows/release.yml) when pushing a `v*` tag (e.g. `v1.0.0`).
+
+## License
+
+This project is licensed under the **GNU General Public License v3.0 (GPLv3)** — see the [LICENSE](LICENSE) file for details.

@@ -1,0 +1,158 @@
+name: Multi-Platform Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.get_tag.outputs.tag }}
+    steps:
+      - name: Determine release tag
+        id: get_tag
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  build-web:
+    needs: [prepare, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - run: flutter build web --release
+      - name: Package Web release
+        shell: bash
+        run: |
+          TAG="${{ needs.prepare.outputs.tag }}"
+          (cd build/web && zip -r "../../deepfake-forensic-inspector-${TAG}-web.zip" .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-web
+          path: deepfake-forensic-inspector-*-web.zip
+
+  build-linux:
+    needs: [prepare, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - run: flutter build linux --release
+      - name: Package Linux release
+        shell: bash
+        run: |
+          TAG="${{ needs.prepare.outputs.tag }}"
+          (cd build/linux/x64/release/bundle && tar -czf "../../../../../deepfake-forensic-inspector-${TAG}-linux-x64.tar.gz" .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: deepfake-forensic-inspector-*-linux-x64.tar.gz
+
+  build-windows:
+    needs: [prepare, test]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - name: Package Windows release
+        shell: pwsh
+        run: |
+          $tag = "${{ needs.prepare.outputs.tag }}"
+          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "deepfake-forensic-inspector-$tag-windows-x64.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: deepfake-forensic-inspector-*-windows-x64.zip
+
+  build-macos:
+    needs: [prepare, test]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - run: flutter build macos --release
+      - name: Package macOS release
+        shell: bash
+        run: |
+          TAG="${{ needs.prepare.outputs.tag }}"
+          ditto -c -k --sequesterRsrc --keepParent "build/macos/Build/Products/Release/deepfake.app" "deepfake-forensic-inspector-${TAG}-macos.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: deepfake-forensic-inspector-*-macos.zip
+
+  release:
+    needs: [prepare, test, build-web, build-linux, build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: Deepfake Forensic Inspector ${{ needs.prepare.outputs.tag }}
+          body: |
+            Release multi-platform **Deepfake Forensic Inspector** (${{ needs.prepare.outputs.tag }}).
+
+            ### Platform Artifacts
+            - **Windows (x64)**: `deepfake-forensic-inspector-${{ needs.prepare.outputs.tag }}-windows-x64.zip`
+            - **Linux (x64)**: `deepfake-forensic-inspector-${{ needs.prepare.outputs.tag }}-linux-x64.tar.gz`
+            - **macOS (Universal/arm64)**: `deepfake-forensic-inspector-${{ needs.prepare.outputs.tag }}-macos.zip`
+            - **Web**: `deepfake-forensic-inspector-${{ needs.prepare.outputs.tag }}-web.zip`
+
+            ### License
+            Licensed under the **GNU General Public License v3.0 (GPLv3)**. See `LICENSE` for details.
+          files: deepfake-forensic-inspector-*
+          generate_release_notes: true
